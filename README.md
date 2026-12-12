@@ -37,6 +37,14 @@ The default API is `/openai/v1/chat/completions`. For Responses, paste the full 
 - Click the star. Check the suggested wording, especially any approval or draft-only instructions. Use the curved arrow to restore your original before editing further. The extension discards the response if you edit the draft while waiting.
 - If the star is missing, verify access to the current Copilot site, reload the tab and focus the editor. Microsoft may change the layout. [Report an issue](https://github.com/JayRHa/copilot-prompt-optimizer/issues) with the hostname, browser version, mode and field label. Omit credentials, chat content and tenant identifiers.
 
+### Where to look in Cowork
+
+These two screenshots show the released extension running in Chrome against a local test page that reproduces the Cowork toolbar. The page hides Send when the editor is empty. The reply is a fixed example used to check the undo button. No live task was started.
+
+![Local test showing the disabled star between Auto and the microphone in an empty task field](docs/cowork-test-empty.png)
+
+![Local test after a simulated rewrite showing the curved arrow to the right of the star](docs/cowork-test-result.png)
+
 ## Data handling
 
 Only clicking the star sends the current draft and fixed editing instructions directly to the configured Foundry endpoint. The extension does not collect chat history, read attachments, save drafts to disk or use an intermediary service. It skips editors containing detected embedded objects such as mention chips. Plain text in the draft, including any pasted confidential data, goes to Foundry. Review your organization's rules before using it.
