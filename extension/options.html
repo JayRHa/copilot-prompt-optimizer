@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt-Optimierer für Copilot</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.mjs"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" alt="" width="44" height="44" />
+        <h1>Prompt-Optimierer <span>für Copilot</span></h1>
+      </header>
+      <form autocomplete="off">
+        <h2>Microsoft Foundry verbinden</h2>
+        <p>
+          Mit einem Klick auf den Stern in Copilot schickst du deinen Entwurf direkt an dieses
+          Modell. Du entscheidest, wann du ihn in Copilot absendest.
+        </p>
+
+        <label for="endpoint">Foundry-Endpunkt</label>
+        <input
+          id="endpoint"
+          type="url"
+          required
+          spellcheck="false"
+          placeholder="https://beispiel.services.ai.azure.com"
+          aria-describedby="hint"
+        />
+        <small id="hint">Kopiere die Ressourcen-URL oder die Ziel-URI deines Deployments.</small>
+
+        <label for="deployment">Deployment-Name</label>
+        <input
+          id="deployment"
+          required
+          maxlength="128"
+          spellcheck="false"
+          placeholder="z. B. gpt-4.1-mini"
+        />
+
+        <label for="auth">Anmeldung</label>
+        <select id="auth">
+          <option value="key">API-Schlüssel</option>
+          <option value="token">Microsoft Entra-Zugriffstoken</option>
+        </select>
+        <label for="secret" id="secretLabel">API-Schlüssel</label>
+        <input
+          id="secret"
+          type="password"
+          required
+          autocomplete="new-password"
+          spellcheck="false"
+        />
+        <label class="check"
+          ><input id="remember" type="checkbox" />Schlüssel auf diesem Gerät behalten</label
+        >
+        <small id="lifetime"></small>
+
+        <div class="actions">
+          <button type="submit">Speichern</button>
+          <button type="button" id="test" disabled>Verbindung testen</button>
+          <button type="button" id="forget" hidden>Zurücksetzen</button>
+        </div>
+        <small
+          >Der Test schickt einen kurzen Beispieltext an Foundry. Dabei können Kosten
+          entstehen.</small
+        >
+        <div role="status" aria-live="polite"></div>
+      </form>
+    </main>
+  </body>
+</html>

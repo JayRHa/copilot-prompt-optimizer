@@ -1,0 +1,59 @@
+# Copilot Prompt Optimizer
+
+Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foundry deployment. Click the purple star, review the new wording in the same box and decide when to send. The extension never presses Send or starts a task.
+
+![A Windows update email draft and the star to the left of Send in Copilot](docs/chat.png)
+
+[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.0.0/copilot-prompt-optimizer-1.0.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.0.0)
+
+## Install
+
+1. Extract the release ZIP to a folder you can keep. The folder should contain `manifest.json`. If you cloned this repository, select its `extension` folder instead.
+2. Open `chrome://extensions` in [Google Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) or `edge://extensions` in [Microsoft Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading). Use a current desktop version (Chromium 123 or later).
+3. Enable **Developer mode**, choose **Load unpacked** and select that folder.
+4. Reload any Copilot tabs you already had open. After updating the files in place, click **Reload** on the extension card first.
+
+![Chrome with Developer mode enabled, Load unpacked at the top and the installed extension](docs/chrome-extensions.png)
+
+If your organization blocks unpacked extensions, ask your administrator about approved deployment options. [This is what the managed Edge settings look like](docs/edge-extensions.png). The ZIP is for manual installation. It has no automatic updater.
+
+## Connect your deployment
+
+Click the extension icon in the browser toolbar to reopen settings. Version 1.0 has a German interface. The rewrite instructions ask the model to keep the draft's language.
+
+1. **Foundry-Endpunkt** — Paste the HTTPS resource URL or a supported deployment target URI. An example is `https://contoso.services.ai.azure.com`. Use a resource you trust and are allowed to send the draft to.
+2. **Deployment-Name** — Enter the exact deployment name you chose in [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/integrate-with-other-apps). This can differ from the model name. Copilot's own model selection is independent.
+3. **Anmeldung** — Choose an API key or a Microsoft Entra access token valid for the endpoint. Paste it in the extension settings. Tokens are not renewed automatically.
+4. Choose **Speichern** (Save) and grant access to the selected resource. **Verbindung testen** sends a short example to that deployment. Both tests and rewrites can incur usage charges.
+
+<img src="docs/setup.png" alt="Example settings with the credential field empty" width="510">
+
+The default API is `/openai/v1/chat/completions`. For Responses, paste the full `/openai/v1/responses` URL. For Claude, use the Foundry resource's `/anthropic/v1/messages` URL. A bare services.ai.azure.com resource with a deployment name starting with `claude-` also selects Messages. Choose a deployment and authentication method that support the API you use.
+
+## Try it in Chat and Cowork
+
+- Open [Copilot](https://copilot.microsoft.com/) or [Microsoft 365 Copilot](https://copilot.cloud.microsoft/). The extension also recognizes `copilot.com` and `m365.cloud.microsoft`.
+- In Cowork, look beside the microphone in the **Start a task** toolbar. The star is disabled while the box is empty. Type a plain-text instruction such as *Draft an email about the Windows update. Do not send it.*
+- Click the star. Check the suggested wording, especially any approval or draft-only instructions. Use the curved arrow to restore your original before editing further. The extension discards the response if you edit the draft while waiting.
+- If the star is missing, verify access to the current Copilot site, reload the tab and focus the editor. Microsoft may change the layout. [Report an issue](https://github.com/JayRHa/copilot-prompt-optimizer/issues) with the hostname, browser version, mode and field label. Omit credentials, chat content and tenant identifiers.
+
+## Data handling
+
+Only clicking the star sends the current draft and fixed editing instructions directly to the configured Foundry endpoint. The extension does not collect chat history, read attachments, save drafts to disk or use an intermediary service. It skips editors containing detected embedded objects such as mention chips. Plain text in the draft, including any pasted confidential data, goes to Foundry. Review your organization's rules before using it.
+
+Connection settings stay in the local browser profile. By default, the credential is held in [extension session storage](https://developer.chrome.com/docs/extensions/reference/api/storage) and needs to be entered again after a browser restart. **Schlüssel auf diesem Gerät behalten** stores an API key in local extension storage without application-level encryption. Tokens always stay in session storage. **Zurücksetzen** clears the configuration and removes the configured resource permission.
+
+## Development
+
+Use Node.js 22.12+ and a system with the `zip` command for packaging.
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+npm run package
+```
+
+The package contains only the nine runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs`.
+
+For version 1.0.0 the unpacked extension was tested in Chrome and the public Copilot page was checked visually. The Cowork home layout was checked against a signed-in session and reproduced in a local test with a hidden Send control. The managed Edge test device allowed the editor tests but blocked unpacked extensions. A live authenticated Cowork rewrite and a live Foundry request have not been verified.
