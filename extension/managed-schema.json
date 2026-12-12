@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "Endpoint": {
+      "type": "string",
+      "description": "Microsoft Foundry HTTPS resource or target URL"
+    },
+    "Deployment": {
+      "type": "string",
+      "description": "Deployment name"
+    },
+    "Authentication": {
+      "type": "string",
+      "description": "entra for interactive sign-in, token or key for manual session credentials"
+    },
+    "TenantId": {
+      "type": "string",
+      "description": "Tenant GUID for Entra sign-in"
+    },
+    "ClientId": {
+      "type": "string",
+      "description": "Public client application GUID for Entra sign-in"
+    }
+  }
+}

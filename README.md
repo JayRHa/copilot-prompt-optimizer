@@ -4,7 +4,11 @@ Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foun
 
 ![A Windows update email draft and the star to the left of Send in Copilot](docs/chat.png)
 
-[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.0.0/copilot-prompt-optimizer-1.0.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.0.0)
+[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.1.0/copilot-prompt-optimizer-1.1.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.1.0)
+
+## For organizations
+
+[Preconfigure the connection and deploy it with Intune](deployment/README.md). Set the endpoint, deployment and authentication mode centrally via managed browser policy or generate a private ZIP. The managed profile supports interactive Microsoft sign-in through a tenant app registration. No shared key is included. The public download still supports individual setup.
 
 ## Install
 
@@ -19,7 +23,7 @@ If your organization blocks unpacked extensions, ask your administrator about ap
 
 ## Connect your deployment
 
-Click the extension icon in the browser toolbar to reopen settings. Version 1.0 has a German interface. The rewrite instructions ask the model to keep the draft's language.
+Click the extension icon in the browser toolbar to reopen settings. Version 1.1 has a German interface. The rewrite instructions ask the model to keep the draft's language.
 
 1. **Foundry-Endpunkt** — Paste the HTTPS resource URL or a supported deployment target URI. An example is `https://contoso.services.ai.azure.com`. Use a resource you trust and are allowed to send the draft to.
 2. **Deployment-Name** — Enter the exact deployment name you chose in [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/integrate-with-other-apps). This can differ from the model name. Copilot's own model selection is independent.
@@ -45,6 +49,12 @@ These two screenshots show the released extension running in Chrome against a lo
 
 ![Local test after a simulated rewrite showing the curved arrow to the right of the star](docs/cowork-test-result.png)
 
+## An example with a live deployment
+
+Here is the actual response from a Foundry chat deployment in the public Copilot input box in Chrome. The purple curved arrow restored the original wording before the draft was cleared.
+
+![A live German rewrite keeps the email as a draft. The undo arrow sits between the star and Send.](docs/live-chat.png)
+
 ## Data handling
 
 Only clicking the star sends the current draft and fixed editing instructions directly to the configured Foundry endpoint. The extension does not collect chat history, read attachments, save drafts to disk or use an intermediary service. It skips editors containing detected embedded objects such as mention chips. Plain text in the draft, including any pasted confidential data, goes to Foundry. Review your organization's rules before using it.
@@ -62,6 +72,6 @@ npm test
 npm run package
 ```
 
-The package contains only the nine runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs`.
+The package contains only the runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs`.
 
-For version 1.0.0 the unpacked extension was tested in Chrome and the public Copilot page was checked visually. The Cowork home layout was checked against a signed-in session and reproduced in a local test with a hidden Send control. The managed Edge test device allowed the editor tests but blocked unpacked extensions. A live authenticated Cowork rewrite and a live Foundry request have not been verified.
+Version 1.1 was tested in Google Chrome with a live Foundry API key on the public Copilot composer. The packaged configuration was checked in a dedicated test profile. The signed-in Cowork layout was checked separately and then tested locally with the extension. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.

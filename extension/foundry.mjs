@@ -29,7 +29,7 @@ export function endpointFor(endpoint, deployment) {
     url.hash
   ) {
     throw new SetupError(
-      'Erlaubt sind nur HTTPS-Endpunkte unter services.ai.azure.com oder openai.azure.com.'
+      'Erlaubt sind nur HTTPS-Endpunkte unter services.ai.azure.com oder openai.azure.com.',
     );
   }
   if (typeof deployment !== 'string' || !/^[\w.-]{1,128}$/.test(deployment)) {
@@ -160,8 +160,16 @@ export async function optimize({ endpoint, deployment, auth, secret }, prompt) {
       signal: AbortSignal.timeout(28000),
     });
     if (!response.ok) {
+      if (response.status === 401 || response.status === 400) {
+        const code = (await response.json().catch(() => null))?.error?.code;
+        if (code === 'PermissionDenied') throw new SetupError(errors[403]);
+        if (code === 'SubscriptionNotRegistered')
+          throw new SetupError(
+            'Prüfe den Status des Azure-Abonnements und die Registrierung von Microsoft.CognitiveServices.',
+          );
+      }
       throw new SetupError(
-        errors[response.status] || 'Foundry meldet HTTP ' + response.status + '.'
+        errors[response.status] || 'Foundry meldet HTTP ' + response.status + '.',
       );
     }
     return extractText(url, await response.json());

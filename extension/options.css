@@ -139,3 +139,20 @@ button:disabled {
 [hidden] {
   display: none;
 }
+
+#managed:not([hidden]) {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: light-dark(#efefff, #343056);
+  font-size: 14px;
+}
+#redirect {
+  overflow-wrap: anywhere;
+}
+input:disabled,
+select:disabled {
+  background: light-dark(#f4f6fb, #252d42);
+  opacity: 1;
+  color: var(--ink);
+}

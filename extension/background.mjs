@@ -5,6 +5,15 @@ const copilotOrigins = chrome.runtime
   .getManifest()
   .content_scripts[0].matches.map((match) => new URL(match).origin);
 const openSettings = () => chrome.runtime.openOptionsPage();
+chrome.storage.onChanged.addListener((_changes, area) => {
+  if (area === 'managed') {
+    // Drop old credentials even when a policy is removed or later restored.
+    void Promise.all([
+      chrome.storage.local.remove('config'),
+      chrome.storage.session.remove('session'),
+    ]);
+  }
+});
 chrome.action.onClicked.addListener(openSettings);
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void openSettings();
@@ -19,15 +28,15 @@ async function handle(message) {
   if (
     !config?.secret ||
     !(await chrome.permissions.contains(
-      permissionFor(endpointFor(config.endpoint, config.deployment))
+      permissionFor(endpointFor(config.endpoint, config.deployment)),
     ))
   ) {
     return { error: 'Bitte richte zuerst die Verbindung zu Foundry ein.', setup: true };
   }
   const test = message.type === 'test';
   const text = await optimize(
-    config,
-    test ? 'Schreibe eine kurze Einladung zum Teammeeting.' : message.prompt
+    config.auth === 'entra' ? { ...config, auth: 'token' } : config,
+    test ? 'Schreibe eine kurze Einladung zum Teammeeting.' : message.prompt,
   );
   return test ? { ok: true } : { text };
 }
@@ -45,7 +54,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       error:
         error instanceof SetupError ? error.message : 'Bitte prüfe deine Foundry-Einstellungen.',
       setup: true,
-    })
+    }),
   );
   return true;
 });

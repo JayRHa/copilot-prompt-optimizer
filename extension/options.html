@@ -21,6 +21,7 @@
           Modell. Du entscheidest, wann du ihn in Copilot absendest.
         </p>
 
+        <div id="managed" hidden></div>
         <label for="endpoint">Foundry-Endpunkt</label>
         <input
           id="endpoint"
@@ -45,7 +46,9 @@
         <select id="auth">
           <option value="key">API-Schlüssel</option>
           <option value="token">Microsoft Entra-Zugriffstoken</option>
+          <option value="entra" hidden>Mit Microsoft anmelden</option>
         </select>
+        <small id="redirect" hidden></small>
         <label for="secret" id="secretLabel">API-Schlüssel</label>
         <input
           id="secret"

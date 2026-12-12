@@ -1,15 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Prompt-Optimierer für Copilot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Verbessert den aktuellen Chatentwurf auf Klick mit deinem eigenen Microsoft-Foundry-Deployment.",
   "minimum_chrome_version": "123",
   "icons": { "128": "icon.png" },
   "action": { "default_title": "Prompt-Optimierer konfigurieren" },
   "options_page": "options.html",
   "background": { "service_worker": "background.mjs", "type": "module" },
-  "permissions": ["storage"],
+  "permissions": ["storage", "identity"],
+  "storage": { "managed_schema": "managed-schema.json" },
   "optional_host_permissions": [
+    "https://login.microsoftonline.com/*",
     "https://*.services.ai.azure.com/*",
     "https://*.openai.azure.com/*"
   ],
@@ -26,6 +28,6 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; connect-src https://*.services.ai.azure.com https://*.openai.azure.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+    "extension_pages": "default-src 'self'; connect-src https://login.microsoftonline.com https://*.services.ai.azure.com https://*.openai.azure.com; object-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }
