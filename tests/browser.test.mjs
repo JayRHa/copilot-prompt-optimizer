@@ -89,6 +89,16 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
   const editor = page.locator('#userInput');
   const improve = page.getByRole('button', { name: 'Prompt mit Microsoft Foundry optimieren' });
   const undo = page.getByRole('button', { name: /Ursprünglichen Entwurf/ });
+  await t.test(
+    'credits the author in settings and the tooltip without changing the accessible button name',
+    async () => {
+      await expect(settings.getByRole('link', { name: 'by jannikreinhard.com' })).toHaveAttribute(
+        'href',
+        'https://jannikreinhard.com/',
+      );
+      await expect(improve).toHaveAttribute('title', /by jannikreinhard\.com$/);
+    },
+  );
   await t.test('stays idle until clicked and never handles synthetic clicks', async () => {
     await expect(improve).toHaveCount(1);
     await expect(improve).toBeDisabled();
@@ -112,9 +122,9 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
     assert.equal(await settings.locator('#secret').inputValue(), '');
     assert.equal(
       await worker.evaluate(async () =>
-        JSON.stringify(await chrome.storage.local.get(null)).includes('fictional-test-value')
+        JSON.stringify(await chrome.storage.local.get(null)).includes('fictional-test-value'),
       ),
-      false
+      false,
     );
     await settings.locator('#test').click();
     await expect(settings.getByRole('status')).toContainText('erfolgreich');
@@ -133,7 +143,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await undo.click();
       await expect(editor).toHaveValue(draft);
       await expect(page.locator('body')).not.toHaveAttribute('data-sent', 'true');
-    }
+    },
   );
   await t.test(
     'supports the Copilot consumer composer on copilot.microsoft.com/chats',
@@ -150,7 +160,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await expect(page.locator('body')).not.toHaveAttribute('data-sent', 'true');
       await page.goto('https://copilot.microsoft.com/');
       await editor.fill(draft);
-    }
+    },
   );
   await t.test('preserves edits made while a response is pending', async () => {
     const success = reply;
@@ -281,7 +291,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await expect(page.getByRole('status')).not.toContainText('private error text');
       await expect(editor).toHaveValue(draft);
       await expect(improve).toBeEnabled();
-    }
+    },
   );
   await t.test(
     'retains a key only on opt-in, keeps tokens session-only and checks host grants',
@@ -293,7 +303,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await expect(settings.getByRole('status')).toContainText('Gespeichert');
       const stored = () =>
         worker.evaluate(async () =>
-          Boolean((await chrome.storage.local.get('config')).config?.secret)
+          Boolean((await chrome.storage.local.get('config')).config?.secret),
         );
       assert.equal(await stored(), true);
       await settings.locator('#endpoint').fill('https://elsewhere.services.ai.azure.com');
@@ -303,9 +313,9 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await expect(settings.getByRole('status')).toContainText('Zugriff');
       assert.equal(
         await worker.evaluate(
-          async () => (await chrome.storage.local.get('config')).config.endpoint
+          async () => (await chrome.storage.local.get('config')).config.endpoint,
         ),
-        origin
+        origin,
       );
       await settings.locator('#endpoint').fill(origin);
       await settings.locator('#auth').selectOption('token');
@@ -320,7 +330,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await editor.fill(draft);
       await improve.click();
       await expect(page.getByRole('status')).toContainText('zuerst');
-    }
+    },
   );
   await t.test('only runs on Copilot and supports resetting the configuration', async () => {
     await page.goto('https://example.com/');
@@ -329,7 +339,7 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
     await expect(settings.getByRole('status')).toContainText('gelöscht');
     assert.equal(
       await worker.evaluate(async () => Object.keys(await chrome.storage.session.get(null)).length),
-      0
+      0,
     );
   });
 });

@@ -43,13 +43,13 @@
     // Cowork can be a route or a mode selected in the same single-page application.
     return (
       /(?:^|[/?#=&])cowork(?:$|[/?#=&])/i.test(
-        location.pathname + location.search + location.hash
+        location.pathname + location.search + location.hash,
       ) ||
       Boolean(
         document.querySelector(`
         :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]):is(
           [aria-label*="cowork" i], [data-testid*="cowork" i], [value="cowork" i]
-        )`)
+        )`),
       )
     );
   }
@@ -73,8 +73,8 @@
   function hasObjects(editor) {
     return Boolean(
       editor.querySelector(
-        '[contenteditable="false"], [data-mention], [data-lexical-decorator], img, a[href], [role="button"]'
-      )
+        '[contenteditable="false"], [data-mention], [data-lexical-decorator], img, a[href], [role="button"]',
+      ),
     );
   }
 
@@ -87,13 +87,42 @@
     );
   }
 
-  function replace(editor, text) {
+  const settle = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  function normalize(value) {
+    return withoutMarkers(value)
+      .replace(/\r\n?/g, '\n')
+      .replace(/\u00a0/g, ' ')
+      .trim();
+  }
+
+  function selectDraft(editor) {
+    const selection = document.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    // Lexical keeps a separate invisible text node after the last visible character.
+    // Set endpoints on actual text nodes so its selection maps to model offsets.
+    if (editor.matches('[data-lexical-editor=true]')) {
+      const nodes = Array.from(editor.querySelectorAll('[data-lexical-text]')).filter(
+        (el) => !el.closest('[aria-hidden=true]') && el.firstChild?.nodeType === Node.TEXT_NODE,
+      );
+      if (nodes.length) {
+        const last = nodes.at(-1).firstChild;
+        range.setStart(nodes[0].firstChild, 0);
+        range.setEnd(last, last.length);
+      }
+    }
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  async function replace(editor, text, canApply) {
     if (editor instanceof HTMLTextAreaElement) {
       if (editor.maxLength >= 0 && text.length > editor.maxLength) return false;
-      // Use the native setter so controlled React fields also see the following input.
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(
         editor,
-        text
+        text,
       );
       editor.dispatchEvent(
         new InputEvent('input', {
@@ -101,24 +130,57 @@
           composed: true,
           inputType: 'insertReplacementText',
           data: text,
-        })
+        }),
       );
       editor.focus({ preventScroll: true });
       editor.setSelectionRange(text.length, text.length);
-      return true;
+    } else {
+      editor.focus({ preventScroll: true });
+      selectDraft(editor);
+      if (editor.matches('[data-lexical-editor=true]')) {
+        // The editor owns its document. Wait for its selectionchange listener, then
+        // ask it to commit plain text through the controlled insertion handler.
+        await settle();
+        const selection = document.getSelection();
+        if (
+          !canApply() ||
+          !editor.contains(selection.anchorNode) ||
+          !editor.contains(selection.focusNode) ||
+          normalize(selection.toString()).replace(/\n/g, '') !==
+            normalize(read(editor)).replace(/\n/g, '')
+        )
+          return false;
+        const transfer = new DataTransfer();
+        transfer.setData('text/plain', text);
+        const handled = !editor.dispatchEvent(
+          new InputEvent('beforeinput', {
+            inputType: 'insertReplacementText',
+            bubbles: true,
+            composed: true,
+            cancelable: true,
+            data: text,
+            dataTransfer: transfer,
+          }),
+        );
+        if (handled) await settle();
+        if (canApply() && normalize(text) !== normalize(read(editor))) {
+          editor.dispatchEvent(
+            new ClipboardEvent('paste', {
+              bubbles: true,
+              cancelable: true,
+              composed: true,
+              clipboardData: transfer,
+            }),
+          );
+        }
+      } else {
+        document.execCommand('insertText', false, text);
+      }
     }
-
-    // Use the browser's plain-text editing transaction, preserving the editor's
-    // input events and undo history. Never replace a rich editor's DOM with HTML.
-    editor.focus({ preventScroll: true });
-    const selection = document.getSelection();
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    selection.removeAllRanges();
-    selection.addRange(range);
-    return document.execCommand('insertText', false, text);
+    // A successful browser command does not mean the host kept the edit.
+    await settle();
+    return writable(editor) && normalize(read(editor)) === normalize(text);
   }
-
   function horizontal(element) {
     const style = getComputedStyle(element);
     return style.display.includes('flex') && style.flexDirection.startsWith('row');
@@ -214,11 +276,12 @@
     root.adoptedStyleSheets = [sheet];
     const improve = button(
       'Prompt mit Microsoft Foundry optimieren',
-      'M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4Z M19 2V8M16 5H22'
+      'M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4Z M19 2V8M16 5H22',
     );
+    improve.title += ' · by jannikreinhard.com';
     const undo = button(
       'Ursprünglichen Entwurf wiederherstellen',
-      'M9 5L3 11L9 17M3 11H15A6 6 0 0 1 21 17V19'
+      'M9 5L3 11L9 17M3 11H15A6 6 0 0 1 21 17V19',
     );
     const notice = document.createElement('div');
     notice.popover = 'manual';
@@ -243,7 +306,7 @@
       notice.style.left =
         Math.max(
           12,
-          Math.min(bounds.right - notice.offsetWidth, innerWidth - notice.offsetWidth - 12)
+          Math.min(bounds.right - notice.offsetWidth, innerWidth - notice.offsetWidth - 12),
         ) + 'px';
       notice.style.top =
         (bounds.top > notice.offsetHeight + 14
@@ -278,7 +341,7 @@
       if (busy || !original.trim() || !writable(editor)) return;
       if (hasObjects(editor)) {
         announce(
-          'Der Entwurf enthält eingebettete Elemente. Nur reiner Text lässt sich sicher ersetzen.'
+          'Der Entwurf enthält eingebettete Elemente. Nur reiner Text lässt sich sicher ersetzen.',
         );
         return;
       }
@@ -295,11 +358,42 @@
           announce(response.error, response.setup);
         } else if (!response?.text?.trim() || response.text === original) {
           announce('Keine Änderung vorgeschlagen.');
-        } else if (replace(editor, response.text)) {
+        } else if (
+          (await replace(
+            editor,
+            response.text,
+            () => start === version && current(original, url),
+          )) &&
+          location.href === url &&
+          host.isConnected
+        ) {
           previous = { original, result: read(editor), url };
           announce('Prompt optimiert. Mit dem Pfeil kannst du die Änderung rückgängig machen.');
         } else {
-          announce('Der Vorschlag passt nicht in dieses Eingabefeld.');
+          if (current(original, url)) {
+            announce(
+              'Der Vorschlag passt nicht automatisch in dieses Eingabefeld. Du kannst den Text kopieren.',
+            );
+            clearTimeout(timer);
+            const field = document.createElement('textarea');
+            field.setAttribute('aria-label', 'Vorschlag zum Kopieren');
+            field.readOnly = true;
+            field.value = response.text;
+            field.rows = 4;
+            field.style.cssText =
+              'display:block;width:100%;margin-top:8px;box-sizing:border-box;font:inherit;';
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.textContent = 'Schließen';
+            close.addEventListener('click', () => notice.hidePopover(), { once: true });
+            notice.append(field, close);
+            notice.style.top =
+              (improve.getBoundingClientRect().top > notice.offsetHeight + 12
+                ? improve.getBoundingClientRect().top - notice.offsetHeight - 8
+                : improve.getBoundingClientRect().bottom + 8) + 'px';
+            field.focus();
+            field.select();
+          } else announce('Der Entwurf hat sich geändert. Bitte prüfe den Text.');
         }
       } catch {
         announce('Bitte lade die Copilot-Seite neu und versuche es noch einmal.');
@@ -309,16 +403,29 @@
       }
     }
     // Keep focus in the editor. Do not let a parent form interpret clicks or Enter as Send.
-    root.addEventListener('mousedown', (event) => event.preventDefault());
+    root.addEventListener('mousedown', (event) => {
+      if (event.target.closest('button')) event.preventDefault();
+    });
     root.addEventListener('keydown', (event) => event.stopPropagation());
-    root.addEventListener('click', (event) => {
+    root.addEventListener('click', async (event) => {
       event.stopPropagation();
       if (!event.isTrusted) return;
       const action = event.target.closest('button');
       if (action === improve) void optimize();
       if (action === setup) void chrome.runtime.sendMessage({ type: 'settings' });
       if (action === undo && previous && current(previous.result, previous.url)) {
-        if (replace(editor, previous.original)) edited();
+        const { original, result, url } = previous;
+        const start = version;
+        busy = true;
+        refresh();
+        try {
+          if (await replace(editor, original, () => start === version && current(result, url)))
+            edited();
+          else announce('Der ursprüngliche Entwurf konnte nicht eingesetzt werden.');
+        } finally {
+          busy = false;
+          refresh();
+        }
       }
     });
     editor.addEventListener('input', edited);

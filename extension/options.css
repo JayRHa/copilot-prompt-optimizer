@@ -35,6 +35,18 @@ h1 {
   font-size: 19px;
   font-weight: 650;
 }
+.byline {
+  display: inline-block;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.byline:hover,
+.byline:focus-visible {
+  text-decoration: underline;
+}
 h1 span {
   color: var(--muted);
   font-weight: 400;

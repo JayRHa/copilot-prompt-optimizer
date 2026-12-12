@@ -17,7 +17,7 @@ test('chat and task composer behavior with a simulated runtime', async (t) => {
     route.fulfill({
       contentType: 'text/html',
       body: '<form style="display:flex"><textarea maxlength="12" id="userInput"></textarea><button type="submit">Send</button></form>',
-    })
+    }),
   );
   await page.goto('https://copilot.microsoft.com/chats');
   await page.evaluate((data) => {
@@ -37,6 +37,10 @@ test('chat and task composer behavior with a simulated runtime', async (t) => {
   await star.click();
   await expect(page.getByRole('status')).toContainText('passt nicht');
   await expect(input).toHaveValue('Windows');
+  await expect(page.getByRole('textbox', { name: 'Vorschlag zum Kopieren' })).toHaveValue(
+    'Windows <b>Text</b>',
+  );
+  await expect(page.getByRole('button', { name: /wiederherstellen/ })).toHaveCount(0);
   await input.evaluate((el) => el.removeAttribute('maxlength'));
   await star.click();
   await expect(input).toHaveValue('Windows <b>Text</b>');
@@ -79,7 +83,7 @@ test('keeps the star in the visible toolbar of the empty Cowork home editor', as
         </div></div>
       </div>
     </div>`,
-    })
+    }),
   );
   await page.goto('https://copilot.com/home');
   await page.evaluate((data) => {
@@ -93,7 +97,7 @@ test('keeps the star in the visible toolbar of the empty Cowork home editor', as
   await expect(star).toBeVisible();
   await expect(star).toBeDisabled();
   await expect(
-    page.locator('#actions > span').getByRole('button', { name: /Foundry/ })
+    page.locator('#actions > span').getByRole('button', { name: /Foundry/ }),
   ).toBeInViewport();
   const task = page.getByRole('textbox');
   await task.fill('Example\u200b\u200c');

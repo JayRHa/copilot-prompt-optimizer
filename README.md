@@ -1,10 +1,12 @@
 # Copilot Prompt Optimizer
 
+[by jannikreinhard.com](https://jannikreinhard.com/)
+
 Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foundry deployment. Click the purple star, review the new wording in the same box and decide when to send. The extension never presses Send or starts a task.
 
-![A Windows update email draft and the star to the left of Send in Copilot](docs/chat.png)
+![A Windows update email draft and the star beside the microphone in Copilot Chat](docs/work-chat.webp)
 
-[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.1.0/copilot-prompt-optimizer-1.1.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.1.0)
+[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.1.2/copilot-prompt-optimizer-1.1.2.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.1.2)
 
 ## For organizations
 
@@ -17,7 +19,7 @@ Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foun
 3. Enable **Developer mode**, choose **Load unpacked** and select that folder.
 4. Reload any Copilot tabs you already had open. After updating the files in place, click **Reload** on the extension card first.
 
-![Chrome with Developer mode enabled, Load unpacked at the top and the installed extension](docs/chrome-extensions.png)
+![Chrome with Developer mode enabled, Load unpacked at the top and version 1.1.2 installed](docs/installed.webp)
 
 If your organization blocks unpacked extensions, ask your administrator about approved deployment options. [This is what the managed Edge settings look like](docs/edge-extensions.png). The ZIP is for manual installation. It has no automatic updater.
 
@@ -43,15 +45,21 @@ The default API is `/openai/v1/chat/completions`. For Responses, paste the full 
 
 ### Where to look in Cowork
 
-These two screenshots show the released extension running in Chrome against a local test page that reproduces the Cowork toolbar. The page hides Send when the editor is empty. The reply is a fixed example used to check the undo button. No live task was started.
+These screenshots show version 1.1.2 running in Google Chrome in a signed-in Microsoft 365 test tenant. The extension adds a star between Auto and the microphone even when Send is hidden.
 
-![Local test showing the disabled star between Auto and the microphone in an empty task field](docs/cowork-test-empty.png)
+![Cowork with the star visible and disabled until a draft is entered](docs/work-empty.webp)
 
-![Local test after a simulated rewrite showing the curved arrow to the right of the star](docs/cowork-test-result.png)
+After you type a task, the star becomes active. Clicking the star sends the draft to your configured Foundry deployment. If you have not connected yet, the extension offers a link to settings.
+
+![The active purple star in the Cowork toolbar with an unsent sample draft](docs/work-filled.webp)
 
 ## An example with a live deployment
 
-Here is the actual response from a Foundry chat deployment in the public Copilot input box in Chrome. The purple curved arrow restored the original wording before the draft was cleared.
+Here is the same Cowork task after clicking the star in a signed-in work account. The model returned “Verfasse eine E-Mail zum Windows-Update und belasse sie als Entwurf.” The curved arrow restored the original draft. Copilot never received a submission.
+
+![The real Foundry suggestion in Cowork with Undo next to the star](docs/work-result.webp)
+
+This is the same control in the public Copilot composer.
 
 ![A live German rewrite keeps the email as a draft. The undo arrow sits between the star and Send.](docs/live-chat.png)
 
@@ -72,6 +80,6 @@ npm test
 npm run package
 ```
 
-The package contains only the runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs`.
+The package contains only the runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs tests/lexical.test.mjs`.
 
-Version 1.1 was tested in Google Chrome with a live Foundry API key on the public Copilot composer. The packaged configuration was checked in a dedicated test profile. The signed-in Cowork layout was checked separately and then tested locally with the extension. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.
+Version 1.1.2 was installed in a signed-in Chrome profile. Both Chat and Cowork replaced the sample draft with a live Foundry reply and restored the original text on Undo. Automated tests also check that the underlying Lexical editor state actually changed. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.

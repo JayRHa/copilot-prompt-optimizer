@@ -1,15 +1,21 @@
 {
   "name": "copilot-prompt-optimizer",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "private": true,
   "description": "Review a rewritten prompt in Copilot Chat or Cowork using your own Microsoft Foundry deployment.",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1"
+    "@lexical/plain-text": "^0.54.0",
+    "@lexical/rich-text": "^0.54.0",
+    "@playwright/test": "1.65.1",
+    "esbuild": "^0.28.2",
+    "lexical": "^0.54.0"
   }
 }
