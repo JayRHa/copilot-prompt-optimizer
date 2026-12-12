@@ -67,13 +67,31 @@
           spellcheck="false"
         />
         <label class="check"
-          ><input id="remember" type="checkbox" />Schlüssel auf diesem Gerät behalten</label
+          ><input id="remember" type="checkbox" />Schlüssel verschlüsselt auf diesem Gerät
+          speichern</label
         >
+        <div id="protection" hidden>
+          <label for="password">Lokales Passwort</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="off"
+            minlength="12"
+            aria-describedby="lifetime"
+            spellcheck="false"
+            disabled
+          />
+          <div id="confirmation">
+            <label for="confirm">Passwort wiederholen</label>
+            <input id="confirm" type="password" autocomplete="off" disabled />
+          </div>
+        </div>
         <small id="lifetime"></small>
 
         <div class="actions">
           <button type="submit">Speichern</button>
           <button type="button" id="test" disabled>Verbindung testen</button>
+          <button type="button" id="lock" hidden>Sperren</button>
           <button type="button" id="forget" hidden>Zurücksetzen</button>
         </div>
         <small

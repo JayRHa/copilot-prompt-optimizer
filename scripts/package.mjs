@@ -20,6 +20,7 @@ const files = [
   'options.html',
   'options.mjs',
   'settings.mjs',
+  'vault.mjs',
   'managed-schema.json',
   'organization.json',
   'organization.mjs',

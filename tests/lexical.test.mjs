@@ -6,7 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const original = 'Schreib eine Mail zum Windows-Update. Nur als Entwurf.';
-const rewritten = 'Formuliere einen Entwurf zum Windows-Update. Sende die E-Mail nicht.';
+const detailed = [
+  'Erstelle einen kurzen E-Mail-Entwurf zum Windows-Update. Versende ihn nicht.',
+  'Formuliere einen Betreff und erkläre in einfacher Sprache, was sich ändert.',
+  'Markiere unbekannte Termine mit [Termin offen].',
+].join('\n');
 const fixture = await build({
   stdin: {
     resolveDir: process.cwd(),
@@ -61,6 +65,7 @@ test('round trip in the real Lexical editor used for task input', async (t) => {
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const sent = [];
+  let rewritten;
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.protocol !== 'https:') return route.continue();
@@ -108,31 +113,54 @@ test('round trip in the real Lexical editor used for task input', async (t) => {
           deployment: 'test-model',
         },
       });
-      await chrome.storage.session.set({ session: { id: 'fixture', secret: 'test-only' } });
+      await chrome.storage.session.set({
+        session: { ...(await chrome.storage.local.get('config')).config, secret: 'test-only' },
+      });
     });
   for (const type of ['plain', 'rich']) {
-    await t.test(type + ' editor model and visible text both change and undo', async () => {
-      await page.goto('https://copilot.cloud.microsoft/home?' + type);
-      await page.addScriptTag({ content: fixture.outputFiles[0].text });
-      if (standalone)
-        await page.addScriptTag({
-          path: fileURLToPath(new URL('../extension/copilot.js', import.meta.url)),
-        });
-      const input = page.getByRole('textbox');
-      const star = page.getByRole('button', { name: /Prompt mit Microsoft/ });
-      const undo = page.getByRole('button', { name: /wiederherstellen/ });
-      await expect(input).toContainText(original);
-      await star.click();
-      await expect(undo).toBeVisible({ timeout: 2000 });
-      assert.equal(sent.at(-1), original);
-      const getText = () =>
-        page.evaluate(() => window.stateText().replace(/[\u200b\u200c]+$/g, ''));
-      assert.equal(await getText(), rewritten);
-      await expect(input).toContainText(rewritten);
-      await undo.click();
-      await expect.poll(getText, { timeout: 1500 }).toBe(original);
-      await expect(input).toContainText(original);
-      await expect(undo).toBeHidden();
-    });
+    for (const [label, suggestion] of [
+      ['single line', 'Schreibe eine kurze E-Mail zum Windows-Update. Erstelle nur einen Entwurf.'],
+      ['two lines', detailed.split('\n').slice(0, 2).join('\n')],
+      ['second pass', detailed.replace('\n', '\n\n')],
+      ['multiple paragraphs', detailed.replace('\n', '\n\n')],
+    ]) {
+      rewritten = suggestion;
+      await t.test(type + ' editor replaces and restores ' + label, async () => {
+        await page.goto('https://copilot.cloud.microsoft/home?' + type);
+        await page.addScriptTag({ content: fixture.outputFiles[0].text });
+        if (standalone)
+          await page.addScriptTag({
+            path: fileURLToPath(new URL('../extension/copilot.js', import.meta.url)),
+          });
+        const input = page.getByRole('textbox');
+        const star = page.getByRole('button', { name: /Prompt mit Microsoft/ });
+        const undo = page.getByRole('button', { name: /wiederherstellen/ });
+        await expect(input).toContainText(original);
+        await star.click();
+        await expect(undo).toBeVisible({ timeout: 2000 });
+        assert.equal(sent.at(-1), original);
+        const getText = () =>
+          page.evaluate(() => window.stateText().replace(/[\u200b\u200c]+$/g, ''));
+        // Rich mode creates paragraphs, plain mode creates line breaks.
+        const expected = type === 'rich' ? rewritten.replaceAll('\n', '\n\n') : rewritten;
+        assert.equal(await getText(), expected);
+        await expect(input).toContainText(rewritten, { useInnerText: true });
+        // A second pass must preserve the lines in both the request and Undo.
+        if (label === 'second pass') {
+          rewritten = 'Schreibe nur einen kurzen Entwurf zum Windows-Update.';
+          await star.click();
+          await expect.poll(getText).toBe(rewritten);
+          assert.equal(sent.at(-1), suggestion);
+          await undo.click();
+          await expect.poll(getText).toBe(expected);
+          await expect(undo).toBeHidden();
+          return;
+        }
+        await undo.click();
+        await expect.poll(getText, { timeout: 1500 }).toBe(original);
+        await expect(input).toContainText(original);
+        await expect(undo).toBeHidden();
+      });
+    }
   }
 });

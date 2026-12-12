@@ -252,6 +252,34 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
     await undo.click();
     await expect(task).toHaveValue('Draft an agenda. Do not send it.');
   });
+  await t.test(
+    'enables the star after a nested editor paste without a native input event',
+    async () => {
+      await page.goto('https://copilot.cloud.microsoft/home');
+      await editor.evaluate((input) => {
+        const field = document.createElement('div');
+        field.contentEditable = 'true';
+        field.setAttribute('role', 'textbox');
+        field.setAttribute('aria-label', 'Start a task');
+        field.innerHTML = '<p><br></p>';
+        input.replaceWith(field);
+      });
+      const task = page.getByRole('textbox', { name: 'Start a task' });
+      await expect(improve).toBeDisabled();
+      const before = calls.length;
+      await task.evaluate((el) => {
+        const span = document.createElement('span');
+        span.textContent = 'Summarize the meeting';
+        el.querySelector('p').replaceChildren(span);
+      });
+      await expect(improve).toBeEnabled({ timeout: 1500 });
+      await task.evaluate((el) => {
+        el.querySelector('span').firstChild.data = '\u200b';
+      });
+      await expect(improve).toBeDisabled({ timeout: 1500 });
+      assert.equal(calls.length, before);
+    },
+  );
   await t.test('tracks the Cowork toggle with a rich task editor on the same page', async () => {
     await page.goto('https://copilot.cloud.microsoft/');
     await editor.evaluate((input) => {
@@ -294,18 +322,63 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
     },
   );
   await t.test(
-    'retains a key only on opt-in, keeps tokens session-only and checks host grants',
+    'encrypts on opt-in, locks across sessions and checks permissions before replacing the key',
     async () => {
       await settings.bringToFront();
       const save = settings.getByRole('button', { name: 'Speichern' });
+      const password = 'my local test phrase';
       await settings.locator('#remember').check();
+      await settings.locator('#password').fill(password);
+      await settings.locator('#confirm').fill('this is different');
+      await save.click();
+      await expect(settings.getByRole('status')).toContainText('stimmen nicht');
+      await settings.locator('#confirm').fill(password);
       await save.click();
       await expect(settings.getByRole('status')).toContainText('Gespeichert');
       const stored = () =>
-        worker.evaluate(async () =>
-          Boolean((await chrome.storage.local.get('config')).config?.secret),
-        );
-      assert.equal(await stored(), true);
+        worker.evaluate(async () => (await chrome.storage.local.get('config')).config);
+      const saved = await stored();
+      assert.equal(saved.vault.version, 1);
+      assert.ok(!JSON.stringify(saved).includes('fictional-test-value'));
+      assert.ok(!JSON.stringify(saved).includes(password));
+      assert.ok(
+        !JSON.stringify(await worker.evaluate(() => chrome.storage.session.get(null))).includes(
+          password,
+        ),
+      );
+      await expect(settings.locator('#password')).toHaveValue('');
+      await settings.locator('#lock').click();
+      const unlock = settings.getByRole('button', { name: 'Entsperren' });
+      await expect(unlock).toBeVisible();
+      await expect(settings.locator('#endpoint')).toBeDisabled();
+      await expect(settings.locator('#secret')).toBeHidden();
+      await settings.locator('#password').fill('this is incorrect');
+      await unlock.click();
+      await expect(settings.getByRole('status')).toContainText('fehlgeschlagen');
+      assert.deepEqual(await stored(), saved);
+      assert.deepEqual(await worker.evaluate(() => chrome.storage.session.get(null)), {});
+      await settings.locator('#password').fill(password);
+      await unlock.click();
+      await expect(settings.getByRole('status')).toContainText('entsperrt');
+      assert.equal(
+        await worker.evaluate(
+          async () => (await chrome.storage.session.get('session')).session.secret,
+        ),
+        'fictional-test-value',
+      );
+      await worker.evaluate(async () => chrome.storage.session.clear());
+      await settings.reload();
+      await expect(unlock).toBeVisible();
+      await settings.locator('#password').fill(password);
+      await unlock.click();
+      await expect(settings.getByRole('status')).toContainText('entsperrt');
+      await settings.evaluate((host) => {
+        chrome.permissions.request = async (spec) => spec.origins[0] === host + '/*';
+      }, origin);
+      await settings.locator('#remember').uncheck();
+      await save.click();
+      await expect(settings.getByRole('status')).toContainText('Gespeichert');
+      assert.equal((await stored()).vault, undefined);
       await settings.locator('#endpoint').fill('https://elsewhere.services.ai.azure.com');
       await expect(settings.locator('#secret')).toHaveJSProperty('required', true);
       await settings.locator('#secret').fill('other');
@@ -324,7 +397,8 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await settings.locator('#secret').fill('temporary-example');
       await save.click();
       await expect(settings.getByRole('status')).toContainText('Gespeichert');
-      assert.equal(await stored(), false);
+      assert.equal((await stored()).secret, undefined);
+      assert.equal((await stored()).vault, undefined);
       await worker.evaluate(async () => chrome.storage.session.clear());
       await page.goto('https://m365.cloud.microsoft/chat');
       await editor.fill(draft);
@@ -332,6 +406,33 @@ test('unpacked add-on in Chromium', { timeout: 60000 }, async (t) => {
       await expect(page.getByRole('status')).toContainText('zuerst');
     },
   );
+  await t.test('moves legacy plaintext keys out of local storage on first read', async () => {
+    await worker.evaluate(async (endpoint) => {
+      await chrome.storage.local.set({
+        config: {
+          endpoint,
+          deployment: 'demo',
+          auth: 'key',
+          id: 'legacy',
+          remember: true,
+          secret: 'example-old',
+        },
+      });
+    }, origin);
+    await settings.reload();
+    await expect(settings.getByRole('status')).toContainText('unverschlüsselte');
+    const config = await worker.evaluate(
+      async () => (await chrome.storage.local.get('config')).config,
+    );
+    assert.ok(!JSON.stringify(config).includes('example-old'));
+    assert.equal(config.remember, false);
+    assert.equal(
+      await worker.evaluate(
+        async () => (await chrome.storage.session.get('session')).session.secret,
+      ),
+      'example-old',
+    );
+  });
   await t.test('only runs on Copilot and supports resetting the configuration', async () => {
     await page.goto('https://example.com/');
     await expect(improve).toHaveCount(0);

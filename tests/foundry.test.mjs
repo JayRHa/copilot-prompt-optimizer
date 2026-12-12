@@ -126,6 +126,37 @@ test('uses the Messages API for a custom Claude deployment', async (t) => {
   assert.equal(JSON.parse(options.body).messages[0].content, draft);
 });
 
+test('all three APIs share the same context rules and receive only the unmodified draft', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.endsWith('/responses'))
+      return Response.json({
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: result }] }],
+      });
+    if (url.endsWith('/messages'))
+      return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: result }] });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: result } }] });
+  });
+  const input = 'Summarize #Plan for @Anna with /brief. Do not send it.';
+  for (const suffix of ['', '/openai/v1/responses', '/anthropic/v1/messages']) {
+    await optimize({ ...config, endpoint: origin + suffix }, input);
+  }
+  const [chat, responses, messages] = request.mock.calls.map((call) =>
+    JSON.parse(call.arguments[1].body),
+  );
+  const rules = chat.messages[0].content;
+  assert.equal(responses.instructions, rules);
+  assert.equal(messages.system, rules);
+  assert.deepEqual(chat.messages.slice(1), [{ role: 'user', content: input }]);
+  assert.deepEqual(messages.messages, chat.messages.slice(1));
+  assert.equal(responses.input, input);
+  assert.ok(!rules.includes(input));
+  assert.match(rules, /audience, format, length/);
+  assert.match(rules, /assumption explicit/);
+  assert.match(rules, /missing facts/i);
+  assert.match(rules, /unsent/);
+});
+
 test('rejects truncation, refusal, empty, malformed and raw provider errors', async (t) => {
   let response;
   t.mock.method(globalThis, 'fetch', async () => response);

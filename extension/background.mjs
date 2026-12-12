@@ -17,6 +17,8 @@ chrome.storage.onChanged.addListener((_changes, area) => {
 chrome.action.onClicked.addListener(openSettings);
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') void openSettings();
+  if (reason === 'update')
+    void readSettings().catch(() => console.warn('Einstellungen konnten nicht geladen werden.'));
 });
 
 async function handle(message) {
@@ -25,6 +27,8 @@ async function handle(message) {
     return {};
   }
   const config = await readSettings();
+  if (config?.vault && !config.secret)
+    return { error: 'Entsperre deinen API-Schlüssel in den Einstellungen.', setup: true };
   if (
     !config?.secret ||
     !(await chrome.permissions.contains(

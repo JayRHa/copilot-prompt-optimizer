@@ -1,5 +1,11 @@
 import { SetupError } from './foundry.mjs';
-import { readSettings, saveSettings, forgetSettings } from './settings.mjs';
+import {
+  readSettings,
+  saveSettings,
+  forgetSettings,
+  unlockSettings,
+  lockSettings,
+} from './settings.mjs';
 
 const form = document.querySelector('form');
 const status = document.querySelector('[role=status]');
@@ -11,6 +17,11 @@ const remember = document.querySelector('#remember');
 const test = document.querySelector('#test');
 const forget = document.querySelector('#forget');
 
+const password = document.querySelector('#password');
+const confirmPassword = document.querySelector('#confirm');
+const lock = document.querySelector('#lock');
+const needsUnlock = () => saved?.encrypted && !saved.ready;
+
 let saved;
 let policy;
 let invalid = true;
@@ -19,10 +30,11 @@ const save = form.querySelector('[type=submit]');
 const redirect = document.querySelector('#redirect');
 function update() {
   const entra = auth.value === 'entra';
-  const locked = Boolean(policy) || invalid;
+  const unlocking = Boolean(needsUnlock());
+  const locked = Boolean(policy) || invalid || unlocking;
   endpoint.disabled = deployment.disabled = auth.disabled = locked;
-  secret.hidden = document.querySelector('#secretLabel').hidden = entra;
-  secret.disabled = entra || invalid;
+  secret.hidden = document.querySelector('#secretLabel').hidden = entra || unlocking;
+  secret.disabled = entra || invalid || unlocking;
   managed.hidden = !policy;
   document.querySelector('#hint').hidden = locked;
   managed.textContent =
@@ -34,25 +46,44 @@ function update() {
     redirect.textContent =
       'Umleitungs-URI für deine IT: ' + chrome.identity.getRedirectURL('foundry');
   save.disabled = invalid;
-  save.textContent = entra
-    ? saved?.ready
-      ? 'Erneut anmelden'
-      : 'Mit Microsoft anmelden'
-    : 'Speichern';
+  save.textContent = unlocking
+    ? 'Entsperren'
+    : entra
+      ? saved?.ready
+        ? 'Erneut anmelden'
+        : 'Mit Microsoft anmelden'
+      : 'Speichern';
   const token = auth.value === 'token';
   const reuse =
     saved?.ready && saved.endpoint === endpoint.value.trim() && saved.auth === auth.value;
-  secret.required = !reuse && !entra;
+  secret.required = !unlocking && !reuse && !entra;
   secret.placeholder = reuse ? 'Gespeichert · leer lassen zum Beibehalten' : 'Hier einfügen';
   document.querySelector('#secretLabel').textContent = token ? 'Zugriffstoken' : 'API-Schlüssel';
   remember.closest('label').hidden = token || locked;
-  document.querySelector('#lifetime').textContent = entra
-    ? 'Du meldest dich mit deinem Organisationskonto an. Nach Ablauf der Sitzung meldest du dich erneut an.'
-    : token
-      ? 'Nur für diese Browsersitzung. Nach Ablauf des Tokens musst du es erneuern.'
-      : remember.checked
-        ? 'Der Schlüssel wird unverschlüsselt im lokalen Browserprofil gespeichert.'
-        : 'Der Schlüssel bleibt nur bis zum Neustart des Browsers in der Erweiterung.';
+  const unchanged =
+    saved?.encrypted && reuse && !secret.value && saved.deployment === deployment.value.trim();
+  const protecting = !locked && !token && remember.checked && !unchanged;
+  const showPassword = unlocking || protecting;
+  document.querySelector('#protection').hidden = !showPassword;
+  document.querySelector('#confirmation').hidden = !protecting;
+  password.disabled = !showPassword;
+  password.required = showPassword;
+  confirmPassword.disabled = !protecting;
+  confirmPassword.required = protecting;
+  if (!showPassword) password.value = '';
+  if (!protecting) confirmPassword.value = '';
+  lock.hidden = !(saved?.ready && saved.encrypted && !policy);
+  document.querySelector('#lifetime').textContent = unlocking
+    ? 'Das Passwort entsperrt den Schlüssel für diese Sitzung. Passwort vergessen? Setze die Verbindung zurück und gib den API-Schlüssel neu ein.'
+    : entra
+      ? 'Du meldest dich mit deinem Organisationskonto an. Nach Ablauf der Sitzung meldest du dich erneut an.'
+      : token
+        ? 'Nur für diese Browsersitzung. Nach Ablauf des Tokens musst du es erneuern.'
+        : remember.checked
+          ? protecting
+            ? 'Nutze ein eigenes Passwort mit mindestens 12 Zeichen. Nach einem Neustart musst du den Schlüssel damit entsperren. Die Erweiterung speichert das Passwort nicht.'
+            : 'Für diese Sitzung entsperrt. Bei gemeinsam genutzten Geräten nach Gebrauch sperren. Um die verschlüsselte Kopie zu entfernen, deaktiviere die Option und speichere erneut.'
+          : 'Der Schlüssel bleibt nur bis zum Neustart des Browsers in der Erweiterung.';
   forget.hidden = !saved || (locked && !saved.id);
   forget.textContent = policy ? 'Zugangsdaten löschen' : 'Zurücksetzen';
   test.disabled = !(
@@ -75,12 +106,16 @@ async function load() {
     endpoint.value = config.endpoint;
     deployment.value = config.deployment;
     auth.value = config.auth;
-    remember.checked = config.remember;
+    remember.checked = Boolean(config.remember);
+    if (config.migrated)
+      status.textContent =
+        'Der alte unverschlüsselte Eintrag wurde entfernt. Aktiviere die verschlüsselte Speicherung mit einem eigenen Passwort, um den Schlüssel zu behalten.';
     saved = {
       id: config.id,
       endpoint: config.endpoint,
       auth: config.auth,
       deployment: config.deployment,
+      encrypted: Boolean(config.vault),
       ready: Boolean(config.secret),
       remember: config.remember,
     };
@@ -116,12 +151,25 @@ auth.addEventListener('change', () => {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   void run(async () => {
+    if (needsUnlock()) {
+      try {
+        await unlockSettings(saved.id, password.value);
+        await load();
+        status.textContent = 'Für diese Sitzung entsperrt.';
+      } finally {
+        password.value = '';
+      }
+      return;
+    }
+    if (!confirmPassword.disabled && confirmPassword.value !== password.value)
+      throw new SetupError('Die Passwörter stimmen nicht überein.');
     status.textContent = 'Bestätige die Zugriffsanfrage, falls dein Browser sie anzeigt.';
     await saveSettings({
       endpoint: endpoint.value.trim(),
       deployment: deployment.value.trim(),
       auth: auth.value,
       remember: remember.checked,
+      password: password.disabled ? undefined : password.value,
       value: secret.value.trim(),
       policy,
     });
@@ -135,6 +183,13 @@ test.addEventListener('click', () =>
     const result = await chrome.runtime.sendMessage({ type: 'test' });
     if (!result?.ok) throw new SetupError(result?.error || 'Test fehlgeschlagen.');
     status.textContent = 'Verbindung erfolgreich. Dein Modell hat geantwortet.';
+  }),
+);
+lock.addEventListener('click', () =>
+  run(async () => {
+    await lockSettings();
+    await load();
+    status.textContent = 'Schlüssel gesperrt.';
   }),
 );
 forget.addEventListener('click', () =>

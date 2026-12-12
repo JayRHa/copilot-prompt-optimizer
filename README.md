@@ -6,7 +6,7 @@ Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foun
 
 ![A Windows update email draft and the star beside the microphone in Copilot Chat](docs/work-chat.webp)
 
-[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.1.2/copilot-prompt-optimizer-1.1.2.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.1.2)
+[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.3.0/copilot-prompt-optimizer-1.3.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.3.0)
 
 ## For organizations
 
@@ -25,7 +25,7 @@ If your organization blocks unpacked extensions, ask your administrator about ap
 
 ## Connect your deployment
 
-Click the extension icon in the browser toolbar to reopen settings. Version 1.1 has a German interface. The rewrite instructions ask the model to keep the draft's language.
+Click the extension icon in the browser toolbar to reopen settings. The settings are in German. The rewrite instructions ask the model to keep the draft's language.
 
 1. **Foundry-Endpunkt** — Paste the HTTPS resource URL or a supported deployment target URI. An example is `https://contoso.services.ai.azure.com`. Use a resource you trust and are allowed to send the draft to.
 2. **Deployment-Name** — Enter the exact deployment name you chose in [Microsoft Foundry](https://learn.microsoft.com/en-us/azure/foundry/how-to/integrate-with-other-apps). This can differ from the model name. Copilot's own model selection is independent.
@@ -45,7 +45,7 @@ The default API is `/openai/v1/chat/completions`. For Responses, paste the full 
 
 ### Where to look in Cowork
 
-These screenshots show version 1.1.2 running in Google Chrome in a signed-in Microsoft 365 test tenant. The extension adds a star between Auto and the microphone even when Send is hidden.
+These screenshots show the extension running in Google Chrome in a signed-in Microsoft 365 test tenant. The extension adds a star between Auto and the microphone even when Send is hidden.
 
 ![Cowork with the star visible and disabled until a draft is entered](docs/work-empty.webp)
 
@@ -55,7 +55,7 @@ After you type a task, the star becomes active. Clicking the star sends the draf
 
 ## An example with a live deployment
 
-Here is the same Cowork task after clicking the star in a signed-in work account. The model returned “Verfasse eine E-Mail zum Windows-Update und belasse sie als Entwurf.” The curved arrow restored the original draft. Copilot never received a submission.
+Here is the same Cowork task after clicking the star in a signed-in work account. The prompt now asks for a subject, greeting and closing. It tells Copilot to include timing, impact and next steps only if known, mark missing details in brackets and keep the email unsent. The curved arrow restored the original draft. Copilot never received a submission.
 
 ![The real Foundry suggestion in Cowork with Undo next to the star](docs/work-result.webp)
 
@@ -67,7 +67,20 @@ This is the same control in the public Copilot composer.
 
 Only clicking the star sends the current draft and fixed editing instructions directly to the configured Foundry endpoint. The extension does not collect chat history, read attachments, save drafts to disk or use an intermediary service. It skips editors containing detected embedded objects such as mention chips. Plain text in the draft, including any pasted confidential data, goes to Foundry. Review your organization's rules before using it.
 
-Connection settings stay in the local browser profile. By default, the credential is held in [extension session storage](https://developer.chrome.com/docs/extensions/reference/api/storage) and needs to be entered again after a browser restart. **Schlüssel auf diesem Gerät behalten** stores an API key in local extension storage without application-level encryption. Tokens always stay in session storage. **Zurücksetzen** clears the configuration and removes the configured resource permission.
+The extension asks Foundry to make the objective, audience, length and format clear when useful. It asks for assumptions to be explicit and missing facts to be omitted or marked. The suggestion can still be wrong. Check it before submitting, especially any approvals or instructions to keep an email in drafts.
+
+### Saving a key
+
+By default, the extension keeps credentials in [browser session storage](https://developer.chrome.com/docs/extensions/reference/api/storage). Restarting the browser or reloading the extension clears them. Entra access tokens and credentials for managed connections always stay session-only.
+
+For an individual API key, select **Schlüssel verschlüsselt auf diesem Gerät speichern**, choose a unique password of at least 12 characters and confirm it. Click **Speichern**. The extension stores the encrypted key locally and keeps the password out of its storage and requests. After a restart, open settings and choose **Entsperren** with your password. **Sperren** locks the key again. If you forget the password, use **Zurücksetzen** and configure the connection again.
+
+<img src="docs/protected.png" alt="Optional password and confirmation in the German settings" width="370">
+<img src="docs/unlock.png" alt="Unlock the saved API key for this session" width="370">
+
+**Security note.** Protection covers the saved copy. Someone with access to an unlocked session can still use the connection. The endpoint and deployment remain visible. Use a strong password. The extension uses Web Crypto with [PBKDF2-HMAC-SHA-256](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2) (600,000 iterations, random 16-byte salt) and [AES-256-GCM](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) with a fresh 12-byte IV and authenticated connection details.
+
+On upgrade, an API key previously saved in plaintext moves to the current session on first settings access. The extension removes the plaintext entry from its settings. Enable encrypted storage before closing the browser if you want to keep it. This cannot remove copies from older profile backups. **Zurücksetzen** clears the configuration and releases the optional resource permission.
 
 ## Development
 
@@ -82,4 +95,4 @@ npm run package
 
 The package contains only the runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs tests/lexical.test.mjs`.
 
-Version 1.1.2 was installed in a signed-in Chrome profile. Both Chat and Cowork replaced the sample draft with a live Foundry reply and restored the original text on Undo. Automated tests also check that the underlying Lexical editor state actually changed. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.
+A live Chrome test in a signed-in work account verified the new rewriting instructions in Cowork, including Undo. The packaged extension tests use dummy credentials and intercepted model responses. Automated tests also check that the underlying Lexical editor state actually changed. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.

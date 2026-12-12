@@ -67,7 +67,21 @@
   }
 
   function read(editor) {
-    return editor instanceof HTMLTextAreaElement ? editor.value : withoutMarkers(editor.innerText);
+    if (editor instanceof HTMLTextAreaElement) return editor.value;
+    // Lexical's rich-text paste creates one paragraph per newline. innerText
+    // adds a second newline between paragraphs, which breaks verification and
+    // can multiply blank lines each time the draft is restored.
+    if (editor.matches('[data-lexical-editor=true]') && editor.children.length > 1) {
+      const blocks = Array.from(editor.childNodes);
+      if (blocks.every((block) => block.nodeName === 'P')) {
+        const lines = blocks.map((block) => {
+          const line = block.innerText;
+          return line === '\n' ? '' : line;
+        });
+        return withoutMarkers(lines.join('\n'));
+      }
+    }
+    return withoutMarkers(editor.innerText);
   }
 
   function hasObjects(editor) {
@@ -105,7 +119,8 @@
     // Set endpoints on actual text nodes so its selection maps to model offsets.
     if (editor.matches('[data-lexical-editor=true]')) {
       const nodes = Array.from(editor.querySelectorAll('[data-lexical-text]')).filter(
-        (el) => !el.closest('[aria-hidden=true]') && el.firstChild?.nodeType === Node.TEXT_NODE,
+        // An insertion can reuse the old caret node for real text.
+        (el) => el.firstChild?.nodeType === Node.TEXT_NODE && withoutMarkers(el.textContent),
       );
       if (nodes.length) {
         const last = nodes.at(-1).firstChild;
@@ -428,6 +443,14 @@
         }
       }
     });
+    // Lexical can commit a paste or a clear inside a paragraph without a
+    // native input event. Watch just this composer, not the conversation.
+    const changes = new MutationObserver(() => {
+      if (previous && read(editor) !== previous.result) previous = null;
+      refresh();
+    });
+    if (editor.isContentEditable)
+      changes.observe(editor, { childList: true, characterData: true, subtree: true });
     editor.addEventListener('input', edited);
     refresh();
     return {
@@ -435,6 +458,7 @@
       refresh,
       destroy() {
         clearTimeout(timer);
+        changes.disconnect();
         editor.removeEventListener('input', edited);
         host.remove();
       },
