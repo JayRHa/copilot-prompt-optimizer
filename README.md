@@ -1,12 +1,41 @@
+<!-- jr-brand:start -->
+<p align="center">
+  <a href="https://jannikreinhard.com/">
+    <img src="https://raw.githubusercontent.com/JayRHa/.github/main/assets/readme/brand-header.png" alt="Jannik Reinhard — I help enterprises ship secure AI agents" width="100%">
+  </a>
+</p>
+<p align="center">
+  <a href="https://jannikreinhard.com/">Website</a> ·
+  <a href="https://www.linkedin.com/in/jannik-r/">LinkedIn</a> ·
+  <a href="https://x.com/jannik_reinhard">X</a> ·
+  <a href="https://www.youtube.com/@jannikreinhard">YouTube</a>
+</p>
+<!-- jr-brand:end -->
+
 # Copilot Prompt Optimizer
 
-[by jannikreinhard.com](https://jannikreinhard.com/)
+**Type:** Tool or application · **Status:** Community project
+
+## Overview
 
 Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foundry deployment. Click the purple star, review the new wording in the same box and decide when to send. The extension never presses Send or starts a task.
 
 ![A Windows update email draft and the star beside the microphone in Copilot Chat](docs/work-chat.webp)
 
 [Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.3.0/copilot-prompt-optimizer-1.3.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.3.0)
+
+## Requirements
+
+- A current desktop version of Chrome or Edge (Chromium 123 or later) with permission to install the extension.
+- Access to Copilot Chat or Cowork and an approved Microsoft Foundry deployment.
+
+## Quickstart
+
+1. [Install the extension](#install). If your organization manages your browser, check the [deployment options](#for-organizations) first.
+2. [Connect to your deployment](#connect-your-deployment). The extension sends the draft to that resource when you request a rewrite. Use sample text for the first test.
+3. In Copilot, type *Draft a short message about a Windows update. Do not send it.* Select the purple star. Look for the revised wording in the editor and use Undo to restore your original text.
+
+For an illustrated walkthrough, see [Try it in Chat and Cowork](#try-it-in-chat-and-cowork).
 
 ## For organizations
 
@@ -96,3 +125,13 @@ npm run package
 The package contains only the runtime files in `extension/`. Browser tests use temporary profiles, local composer fixtures and simulated Foundry responses. To run the standalone editor tests in an installed Edge browser, use `BROWSER_CHANNEL=msedge node --test tests/composer.test.mjs tests/lexical.test.mjs`.
 
 A live Chrome test in a signed-in work account verified the new rewriting instructions in Cowork, including Undo. The packaged extension tests use dummy credentials and intercepted model responses. Automated tests also check that the underlying Lexical editor state actually changed. The managed Edge device allowed editor tests but blocked unpacked installation. The Entra browser flow and managed policy were simulated, and the generated Intune scripts were checked with PowerShell -WhatIf. Check the actual consent, policy delivery and installation with your pilot group.
+
+## License
+
+[MIT](LICENSE)
+
+<!-- jr-brand-footer:start -->
+---
+
+[Articles and guides](https://jannikreinhard.com/) · [Repository index](https://github.com/JayRHa/.github/blob/main/REPOSITORIES.md)
+<!-- jr-brand-footer:end -->
