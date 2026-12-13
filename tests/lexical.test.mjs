@@ -121,8 +121,8 @@ test('round trip in the real Lexical editor used for task input', async (t) => {
     for (const [label, suggestion] of [
       ['single line', 'Schreibe eine kurze E-Mail zum Windows-Update. Erstelle nur einen Entwurf.'],
       ['two lines', detailed.split('\n').slice(0, 2).join('\n')],
-      ['second pass', detailed.replace('\n', '\n\n')],
-      ['multiple paragraphs', detailed.replace('\n', '\n\n')],
+      ['second pass', detailed],
+      ['multiple paragraphs', detailed.replaceAll('\n', '\n\n')],
     ]) {
       rewritten = suggestion;
       await t.test(type + ' editor replaces and restores ' + label, async () => {
