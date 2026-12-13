@@ -57,10 +57,14 @@ test('round trip in the real Lexical editor used for task input', async (t) => {
   let worker;
   if (!standalone) {
     const cdp = await context.browser().newBrowserCDPSession();
-    await cdp.send('Extensions.loadUnpacked', {
+    const { id } = await cdp.send('Extensions.loadUnpacked', {
       path: process.env.EXTENSION_DIR || fileURLToPath(new URL('../extension', import.meta.url)),
     });
     worker = context.serviceWorkers()[0] || (await context.waitForEvent('serviceworker'));
+    // Chrome can reuse a blank tab for the install-time settings page.
+    // Wait until it has chosen that tab before opening the editor fixture.
+    await expect.poll(() => context.pages().map((tab) => tab.url()), { timeout: 10000 })
+      .toContain('chrome-extension://' + id + '/options.html');
   }
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
