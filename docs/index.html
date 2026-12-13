@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Optimizer for Copilot Chat & Cowork · Chrome and Edge</title>
+<meta name="description" content="Rewrite a prompt in the Copilot composer using your own Microsoft Foundry deployment. Review the change, undo it or keep typing.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'; object-src 'none'">
+<meta property="og:image" content="https://jayrha.github.io/copilot-prompt-optimizer/preview.png">
+<meta property="og:title" content="One click to rewrite a Copilot draft">
+<link rel="stylesheet" href="site.css"><link rel="icon" href="optimizer.png">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<header><nav><b><img src="optimizer.png" width="32" height="32" alt="">Prompt Optimizer</b><a href="https://jayrha.github.io/copilot-catalog/">Copilot Catalog ↗</a><a href="https://github.com/JayRHa/copilot-prompt-optimizer">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div class="intro">
+<p class="label">Copilot Chat &amp; Cowork</p>
+<h1>Rewrite it <br>right in Copilot.</h1>
+<p>Click the purple star to turn a quick thought into a clearer prompt. Review it in the same box. Undo it in one click. You decide when to send.</p>
+<div class="row"><a class="btn" href="https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.3.0/copilot-prompt-optimizer-1.3.0.zip">Download v1.3.0 ↓</a><a href="#install">How to install</a></div>
+<small>Chrome or Edge on desktop · Manual ZIP install · MIT</small>
+<p class="note">Requires your own Microsoft Foundry deployment. Rewriting sends the draft to that deployment and can incur usage charges.</p>
+</div>
+<div class="stage">
+<div class="row"><span class="label">Inside Cowork</span><span class="indicator">Recorded example</span></div>
+<button id="preview" aria-label="Enlarge the example"><img id="shot" width="802" height="354" src="work-filled.webp" alt="The original Windows update email prompt"></button>
+<div class="row switches"><button id="before" aria-pressed="true">Original</button><button id="after" aria-pressed="false">Rewrite</button><button id="undo">↶ Undo</button></div>
+<p id="caption" aria-live="polite">A short German request for an unsent Windows update email.</p>
+</div>
+</section>
+<section id="examples">
+<p class="label">Try a sample</p><h2>Start with a draft.</h2>
+<p>Copy one into your composer and check the result against the goal. These examples run no model on this page.</p>
+<div class="cards">
+<article><h3>Outlook</h3><p>Draft an email about a Windows update. Do not send it.</p><small>Check that an unknown deadline stays open.</small><button>Copy draft</button></article>
+<article><h3>Teams</h3><p>Summarize the pilot meeting. Separate agreed decisions from proposals.</p><small>Check that every decision cites its speaker.</small><button>Copy draft</button></article>
+<article><h3>Intune</h3><p>Review a pilot with 46 successes, 2 failures and 2 missing results against a 95% goal.</p><small>Check for 46 of 50, or 92%.</small><button>Copy draft</button></article>
+</div>
+</section>
+<section id="install">
+<p class="label">Installation</p><h2>From ZIP to first rewrite</h2>
+<ol>
+<li><b>Extract the ZIP.</b> Keep the folder containing <code>manifest.json</code>. Use an approved current desktop browser. For managed devices, see the <a href="https://github.com/JayRHa/copilot-prompt-optimizer/tree/main/deployment">Intune deployment guide</a>.</li>
+<li><b>Load the extension.</b> In <code>chrome://extensions</code> or <code>edge://extensions</code> enable Developer mode if permitted. Choose Load unpacked, select the folder and reload your Copilot tab.</li>
+<li><b>Connect Foundry.</b> Open the settings and enter your approved endpoint, deployment name and authentication details. The settings use German labels. <a href="https://github.com/JayRHa/copilot-prompt-optimizer#connect-your-deployment">Follow the setup guide ↗</a></li>
+<li><b>Test with fictional text.</b> Select the purple star, read the suggestion and use Undo. To update the extension manually, replace the extracted files and reload the extension.</li>
+</ol>
+<details><summary>Verify the download and review data handling</summary>
+<p>SHA-256 for the v1.3.0 ZIP</p><code>7d3d9585027adc6bf747bdd870edd3ab211e5fe92805ffb3eeadf7b261422db5</code>
+<p>Read the <a href="https://github.com/JayRHa/copilot-prompt-optimizer#data-handling">credential and storage notes</a>. Never share access keys or private drafts in an issue.</p></details>
+</section>
+</main>
+<footer>Independent extension by <a href="https://github.com/JayRHa">Jannik Reinhard</a> · <a href="https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.3.0">Release notes</a> · <a href="https://github.com/JayRHa/m365-agent-toolkit">15 agent skills</a></footer>
+<dialog id="zoom"><button id="close" aria-label="Close preview">Close ×</button><img id="large" src="work-filled.webp" alt="Cowork example"></dialog>
+</body></html>

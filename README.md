@@ -20,9 +20,13 @@
 
 Rewrite a draft in Microsoft Copilot Chat or Cowork with your own Microsoft Foundry deployment. Click the purple star, review the new wording in the same box and decide when to send. The extension never presses Send or starts a task.
 
-![A Windows update email draft and the star beside the microphone in Copilot Chat](docs/work-chat.webp)
+**[Try the interactive comparison](https://jayrha.github.io/copilot-prompt-optimizer/)** · [Download v1.3.0 for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.3.0/copilot-prompt-optimizer-1.3.0.zip) · [Watch the short demo](https://raw.githubusercontent.com/JayRHa/copilot-prompt-optimizer/main/docs/walkthrough.mp4)
 
-[Download the extension for Chrome and Edge](https://github.com/JayRHa/copilot-prompt-optimizer/releases/download/v1.3.0/copilot-prompt-optimizer-1.3.0.zip) · [Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.3.0)
+[![A Windows update email draft and the star beside the microphone in Copilot Chat](docs/work-chat.webp)](https://jayrha.github.io/copilot-prompt-optimizer/)
+
+Start with a [sample draft](https://jayrha.github.io/copilot-prompt-optimizer/#examples). For reusable workflows, browse the [Copilot Catalog](https://jayrha.github.io/copilot-catalog/) or [Microsoft 365 Agent Toolkit](https://github.com/JayRHa/m365-agent-toolkit).
+
+[Release notes](https://github.com/JayRHa/copilot-prompt-optimizer/releases/tag/v1.3.0) · [Data handling](#data-handling) · [Intune deployment](deployment/README.md)
 
 ## Requirements
 
