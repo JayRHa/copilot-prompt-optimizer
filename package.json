@@ -14,7 +14,7 @@
   "devDependencies": {
     "@lexical/plain-text": "^0.54.0",
     "@lexical/rich-text": "^0.54.0",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "esbuild": "^0.28.2",
     "lexical": "^0.54.0"
   }
